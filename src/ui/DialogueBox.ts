@@ -12,13 +12,18 @@ export interface DialogueBoxAdvanceHandler {
   (): void;
 }
 
+/**
+ * DialogueBox is a pure presentation component: it renders the current
+ * dialogue node and fires callbacks on user input. Space / number-key
+ * input for dialogue advance is owned by UIScene so input can be routed
+ * consistently when a GlossaryPopup is overlaying the dialogue.
+ */
 export class DialogueBox extends Phaser.GameObjects.Container {
   private readonly bg: Phaser.GameObjects.Rectangle;
   private readonly nameText: Phaser.GameObjects.Text;
   private readonly bodyText: Phaser.GameObjects.Text;
   private choiceTexts: Phaser.GameObjects.Text[] = [];
   private advanceHint: Phaser.GameObjects.Text;
-  private keyboardAdvance: Phaser.Input.Keyboard.Key | null = null;
   private keyboardChoice: Phaser.Input.Keyboard.Key[] = [];
 
   constructor(scene: Phaser.Scene) {
@@ -32,9 +37,19 @@ export class DialogueBox extends Phaser.GameObjects.Container {
       .rectangle(GAME_WIDTH / 2, boxY + boxHeight / 2, GAME_WIDTH - 32, boxHeight, 0x0f172a, 0.94)
       .setStrokeStyle(2, 0x6366f1);
 
-    this.nameText = scene.add.text(32, boxY + 10, '', textStyle(16, { color: '#fde68a', fontStyle: 'bold' }));
+    this.nameText = scene.add.text(
+      32,
+      boxY + 10,
+      '',
+      textStyle(16, { color: '#fde68a', fontStyle: 'bold' }),
+    );
 
-    this.bodyText = scene.add.text(32, boxY + 36, '', textStyle(16, { color: '#e2e8f0', wordWrap: { width: GAME_WIDTH - 96 }, lineSpacing: 4 }));
+    this.bodyText = scene.add.text(
+      32,
+      boxY + 36,
+      '',
+      textStyle(16, { color: '#e2e8f0', wordWrap: { width: GAME_WIDTH - 96 }, lineSpacing: 4 }),
+    );
 
     this.advanceHint = scene.add
       .text(GAME_WIDTH - 40, boxY + boxHeight - 20, '▼ space / click', textStyle(12, { color: '#fde68a' }))
@@ -49,13 +64,16 @@ export class DialogueBox extends Phaser.GameObjects.Container {
     node: DialogueNode,
     onChoice: DialogueBoxChoiceHandler,
     onAdvance: DialogueBoxAdvanceHandler,
-    onTermClick: (termId: string) => void,
+    _onTermClick: (termId: string) => void,
   ): void {
     this.setVisible(true);
     const speakerName = getCharacter(node.speaker)?.name ?? node.speaker;
     this.nameText.setText(speakerName);
 
-    const plainText = node.text.replace(/\{\{term:([a-zA-Z0-9_]+)\}\}/g, (_, id) => `[${id.replace(/_/g, ' ')}]`);
+    const plainText = node.text.replace(
+      /\{\{term:([a-zA-Z0-9_]+)\}\}/g,
+      (_, id) => `[${id.replace(/_/g, ' ')}]`,
+    );
     this.bodyText.setText(plainText);
 
     this.clearChoices();
@@ -103,18 +121,6 @@ export class DialogueBox extends Phaser.GameObjects.Container {
       this.advanceHint.setVisible(true);
       this.bg.setInteractive({ useHandCursor: true });
       this.bg.once('pointerdown', onAdvance);
-
-      if (this.scene.input.keyboard) {
-        this.keyboardAdvance = this.scene.input.keyboard.addKey(
-          Phaser.Input.Keyboard.KeyCodes.SPACE,
-        );
-        this.keyboardAdvance.once('down', onAdvance);
-      }
-    }
-
-    for (const match of node.text.matchAll(/\{\{term:([a-zA-Z0-9_]+)\}\}/g)) {
-      const termId = match[1];
-      if (termId) onTermClick(termId);
     }
   }
 
@@ -128,10 +134,6 @@ export class DialogueBox extends Phaser.GameObjects.Container {
     this.choiceTexts = [];
     this.bg.removeInteractive();
     this.bg.off('pointerdown');
-    if (this.keyboardAdvance) {
-      this.keyboardAdvance.removeAllListeners();
-      this.keyboardAdvance = null;
-    }
     for (const key of this.keyboardChoice) {
       key.removeAllListeners();
     }

@@ -12,7 +12,9 @@ import { GlossaryPopup } from '@/ui/GlossaryPopup';
 import { HUDBar } from '@/ui/HUDBar';
 import { Sphere, type SphereLevel } from '@/ui/Sphere';
 import { GLOSSARY } from '@/content/glossary';
-import type { DialogueTree } from '@/content/schema';
+import type { DialogueTree, Effect } from '@/content/schema';
+
+const TERM_REGEX = /\{\{term:([a-zA-Z0-9_]+)\}\}/g;
 
 export class UIScene extends Phaser.Scene {
   private bus!: EventBus;
@@ -28,6 +30,10 @@ export class UIScene extends Phaser.Scene {
 
   private activeDialogue: DialogueSystem | null = null;
   private activeTreeId: string | null = null;
+
+  private teachQueue: string[] = [];
+  private popupOpen = false;
+  private pendingEndAfterTeaches = false;
 
   constructor() {
     super(SceneKeys.UI);
@@ -53,12 +59,18 @@ export class UIScene extends Phaser.Scene {
 
     this.sphere.on('pointerdown', () => this.openAlephViewer());
 
+    const keyboard = this.input.keyboard;
+    if (keyboard) {
+      const spaceKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+      spaceKey.on('down', () => this.handleAdvance());
+    }
+
     this.wireEvents();
   }
 
   private wireEvents(): void {
     this.bus.on(EventNames.DialogueStart, (p) => this.startDialogue(p.treeId));
-    this.bus.on(EventNames.GlossaryTerm, (p) => this.showTerm(p.term));
+    this.bus.on(EventNames.GlossaryTerm, (p) => this.queueTermFromWorld(p.term));
     this.bus.on(EventNames.HudUpdate, (p) => {
       const next = this.hud.apply(p);
       this.hudBar.update(next);
@@ -87,39 +99,136 @@ export class UIScene extends Phaser.Scene {
   private renderCurrent(): void {
     if (!this.activeDialogue) return;
     const node = this.activeDialogue.current();
+    this.queueTeachesForNode(node.text, node.teaches);
     this.dialogueBox.show(
       node,
       (choiceId) => this.onChoice(choiceId),
-      () => this.onAdvance(),
-      (termId) => this.showTerm(termId),
+      () => this.handleAdvance(),
+      () => {
+        // onTermClick is intentionally a no-op now — all teaching happens via the queue.
+      },
     );
-    const teaches = node.teaches ?? [];
-    for (const termId of teaches) this.learnTerm(termId);
   }
 
   private onChoice(choiceId: string): void {
     if (!this.activeDialogue) return;
     const result = this.activeDialogue.choose(choiceId);
     if (result.kind === 'end') {
-      for (const effect of result.effects) {
-        if (effect.kind === 'teach') this.learnTerm(effect.term);
-        if (effect.kind === 'morale') {
-          this.bus.emit(EventNames.HudUpdate, {
-            morale: this.hud.state().morale + effect.delta,
-          });
-        }
+      this.applyNonTeachEffects(result.effects);
+      this.queueTeachesFromEffects(result.effects);
+      this.dialogueBox.hide();
+      if (this.teachQueue.length > 0) {
+        this.pendingEndAfterTeaches = true;
+        this.showNextTeach();
+      } else {
+        this.endDialogue();
       }
-      this.endDialogue();
     } else {
       this.renderCurrent();
     }
   }
 
-  private onAdvance(): void {
-    if (!this.activeDialogue) return;
-    const result = this.activeDialogue.advance();
-    if (result.kind === 'end') this.endDialogue();
-    else this.renderCurrent();
+  private handleAdvance(): void {
+    // Popup currently open → close it, learn the term, show next or resume.
+    if (this.popupOpen) {
+      this.closePopupAndContinue();
+      return;
+    }
+    // Popup not open, but teaches pending → show the next teach card.
+    if (this.teachQueue.length > 0) {
+      this.showNextTeach();
+      return;
+    }
+    // Nothing pending, a dialogue is active → advance it.
+    if (this.activeDialogue) {
+      const result = this.activeDialogue.advance();
+      if (result.kind === 'end') {
+        this.applyNonTeachEffects(result.effects);
+        this.queueTeachesFromEffects(result.effects);
+        this.dialogueBox.hide();
+        if (this.teachQueue.length > 0) {
+          this.pendingEndAfterTeaches = true;
+          this.showNextTeach();
+        } else {
+          this.endDialogue();
+        }
+      } else {
+        this.renderCurrent();
+      }
+    }
+  }
+
+  private closePopupAndContinue(): void {
+    const closed = this.teachQueue.shift();
+    this.glossaryPopup.hide();
+    this.popupOpen = false;
+    if (closed) this.learnTerm(closed);
+
+    if (this.teachQueue.length > 0) {
+      this.showNextTeach();
+      return;
+    }
+
+    if (this.pendingEndAfterTeaches) {
+      this.pendingEndAfterTeaches = false;
+      this.endDialogue();
+    }
+    // Otherwise we are back in the middle of a dialogue node — the user
+    // presses space again to advance to the next node.
+  }
+
+  private showNextTeach(): void {
+    const termId = this.teachQueue[0];
+    if (termId === undefined) return;
+    const entry = this.glossary.lookup(termId);
+    if (!entry) {
+      // Unknown term — drop it and try the next.
+      this.teachQueue.shift();
+      if (this.teachQueue.length > 0) this.showNextTeach();
+      return;
+    }
+    this.popupOpen = true;
+    this.glossaryPopup.show(entry, () => this.closePopupAndContinue());
+  }
+
+  private queueTeachesForNode(text: string, teaches: readonly string[] | undefined): void {
+    const fromText: string[] = [];
+    for (const match of text.matchAll(TERM_REGEX)) {
+      const id = match[1];
+      if (id) fromText.push(id);
+    }
+    const combined = [...new Set([...fromText, ...(teaches ?? [])])];
+    const unseen = combined.filter((id) => !this.glossary.isLearned(id));
+    // Append in case the player interrupted a node mid-queue.
+    this.teachQueue.push(...unseen.filter((id) => !this.teachQueue.includes(id)));
+  }
+
+  private queueTeachesFromEffects(effects: readonly Effect[]): void {
+    const terms = effects
+      .filter((e): e is Extract<Effect, { kind: 'teach' }> => e.kind === 'teach')
+      .map((e) => e.term)
+      .filter((id) => !this.glossary.isLearned(id));
+    for (const id of terms) {
+      if (!this.teachQueue.includes(id)) this.teachQueue.push(id);
+    }
+  }
+
+  private applyNonTeachEffects(effects: readonly Effect[]): void {
+    for (const effect of effects) {
+      if (effect.kind === 'morale') {
+        this.bus.emit(EventNames.HudUpdate, {
+          morale: this.hud.state().morale + effect.delta,
+        });
+      }
+      // 'flag' effects are reserved for a future task; no-op in v1.
+    }
+  }
+
+  private queueTermFromWorld(termId: string): void {
+    if (this.glossary.isLearned(termId)) return;
+    if (this.teachQueue.includes(termId)) return;
+    this.teachQueue.push(termId);
+    if (!this.popupOpen) this.showNextTeach();
   }
 
   private endDialogue(): void {
@@ -128,13 +237,6 @@ export class UIScene extends Phaser.Scene {
     this.activeDialogue = null;
     this.activeTreeId = null;
     this.bus.emit(EventNames.DialogueEnd, { treeId, outcome: 'completed' });
-  }
-
-  private showTerm(termId: string): void {
-    const entry = this.glossary.lookup(termId);
-    if (!entry) return;
-    this.glossaryPopup.show(entry);
-    this.learnTerm(termId);
   }
 
   private learnTerm(termId: string): void {
