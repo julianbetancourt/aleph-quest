@@ -3,7 +3,18 @@ import { buildGameConfig } from './config';
 import { BootScene } from './scenes/BootScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { MainMenuScene } from './scenes/MainMenuScene';
+import { WorldScene } from './scenes/WorldScene';
+import { EventBus } from './systems/EventBus';
+import { ChapterRegistry } from './systems/ChapterRegistry';
+import { CHAPTERS } from './content/chapters';
 
-const scenes: Phaser.Types.Scenes.SceneType[] = [BootScene, PreloadScene, MainMenuScene];
+const scenes: Phaser.Types.Scenes.SceneType[] = [
+  BootScene,
+  PreloadScene,
+  MainMenuScene,
+  WorldScene,
+];
 
-void new Phaser.Game(buildGameConfig(scenes));
+const game = new Phaser.Game(buildGameConfig(scenes));
+game.registry.set('eventBus', new EventBus());
+game.registry.set('chapters', new ChapterRegistry(CHAPTERS));
