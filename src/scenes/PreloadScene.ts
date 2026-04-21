@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SceneKeys } from '@/constants/scenes';
+import { AssetKeys } from '@/constants/assets';
 import { GAME_WIDTH, GAME_HEIGHT } from '@/config';
 
 export class PreloadScene extends Phaser.Scene {
@@ -10,15 +11,19 @@ export class PreloadScene extends Phaser.Scene {
   preload(): void {
     this.drawProgressBar();
 
-    // Asset loading registered in later tasks. For now: nothing to load.
-    // Phaser fires 'complete' immediately when queue is empty.
+    // Placeholder sprite textures generated programmatically.  Real art
+    // ships when Plan Tasks 31 + 32 land (manual tilemap authoring in Tiled).
+    // Until then the game is fully playable on coloured placeholders.
     this.load.on('complete', () => {
+      this.generatePlaceholderSprites();
       this.scene.start(SceneKeys.MainMenu);
     });
 
     if (this.load.list.size === 0) {
-      // Trigger advance on next tick to respect lifecycle.
-      this.time.delayedCall(100, () => this.scene.start(SceneKeys.MainMenu));
+      this.time.delayedCall(100, () => {
+        this.generatePlaceholderSprites();
+        this.scene.start(SceneKeys.MainMenu);
+      });
     }
   }
 
@@ -51,7 +56,27 @@ export class PreloadScene extends Phaser.Scene {
       fill.width = barWidth * p;
     });
 
-    // silence unused var warning
     void frame;
+  }
+
+  private generatePlaceholderSprites(): void {
+    const palette: Record<string, number> = {
+      [AssetKeys.Sprite.Player]: 0x4f46e5,
+      [AssetKeys.Sprite.Mia]: 0xc084fc,
+      [AssetKeys.Sprite.Rafa]: 0xb45309,
+      [AssetKeys.Sprite.Nora]: 0xdc2626,
+      [AssetKeys.Sprite.Ana]: 0x64748b,
+    };
+    const g = this.add.graphics();
+    for (const [key, colour] of Object.entries(palette)) {
+      if (this.textures.exists(key)) continue;
+      g.clear();
+      g.fillStyle(colour, 1);
+      g.fillRect(0, 0, 16, 16);
+      g.fillStyle(0x1e293b, 1);
+      g.fillRect(4, 2, 8, 6); // head/helmet strip
+      g.generateTexture(key, 16, 16);
+    }
+    g.destroy();
   }
 }
