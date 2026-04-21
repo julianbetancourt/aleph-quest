@@ -9,6 +9,7 @@ import { ChapterRegistry } from '@/systems/ChapterRegistry';
 import type { Chapter } from '@/content/schema';
 import { getCharacter } from '@/content/characters';
 import { WORLD_SCALE } from '@/config';
+import { SaveSystem } from '@/systems/SaveSystem';
 
 export interface WorldSceneData {
   chapterId: string;
@@ -22,6 +23,7 @@ export class WorldScene extends Phaser.Scene {
   private npcs: NPC[] = [];
   private interactables: Interactable[] = [];
   private spaceKey!: Phaser.Input.Keyboard.Key;
+  private chapterEnded = false;
 
   constructor() {
     super(SceneKeys.World);
@@ -38,6 +40,7 @@ export class WorldScene extends Phaser.Scene {
   create(): void {
     this.npcs = [];
     this.interactables = [];
+    this.chapterEnded = false;
 
     this.buildTilemap();
     this.spawnPlayer();
@@ -49,8 +52,9 @@ export class WorldScene extends Phaser.Scene {
       this.spaceKey.on('down', () => this.handleInteract());
     }
 
-    this.bus.on(EventNames.DialogueEnd, () => {
+    this.bus.on(EventNames.DialogueEnd, (p) => {
       this.player.unlockMovement();
+      this.handleDialogueEnd(p.treeId);
     });
 
     this.cameras.main.setZoom(WORLD_SCALE);
@@ -115,6 +119,31 @@ export class WorldScene extends Phaser.Scene {
     return (
       Math.abs(this.player.x - zone.x) < halfW && Math.abs(this.player.y - zone.y) < halfH
     );
+  }
+
+  private handleDialogueEnd(treeId: string): void {
+    if (treeId !== 'chapter_end' || this.chapterEnded) return;
+    this.chapterEnded = true;
+
+    this.bus.emit(EventNames.SphereBrighten, {
+      level: this.currentChapter.sphereLevel,
+    });
+
+    const save = new SaveSystem();
+    const state = save.load();
+    save.save({
+      ...state,
+      currentChapter: this.currentChapter.nextChapterId ?? this.currentChapter.id,
+      sphereLevel: Math.max(state.sphereLevel, this.currentChapter.sphereLevel),
+    });
+
+    this.time.delayedCall(800, () => {
+      this.scene.stop(SceneKeys.UI);
+      this.scene.start(SceneKeys.ChapterComplete, {
+        chapterId: this.currentChapter.id,
+        nextId: this.currentChapter.nextChapterId,
+      });
+    });
   }
 
   private handleInteract(): void {
