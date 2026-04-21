@@ -4,6 +4,7 @@ import { BootScene } from './scenes/BootScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { MainMenuScene } from './scenes/MainMenuScene';
 import { WorldScene } from './scenes/WorldScene';
+import { UIScene } from './scenes/UIScene';
 import { EventBus } from './systems/EventBus';
 import { ChapterRegistry } from './systems/ChapterRegistry';
 import { CHAPTERS } from './content/chapters';
@@ -13,6 +14,7 @@ const scenes: Phaser.Types.Scenes.SceneType[] = [
   PreloadScene,
   MainMenuScene,
   WorldScene,
+  UIScene,
 ];
 
 const game = new Phaser.Game(buildGameConfig(scenes));
