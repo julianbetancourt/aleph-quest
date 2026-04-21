@@ -45,7 +45,7 @@ export class MainMenuScene extends Phaser.Scene {
     }
 
     this.menuButton(cx, 400, 'Options', () => {
-      // Options UI is a Task 38 concern — no-op for now.
+      this.scene.start('OptionsScene');
     });
 
     this.add

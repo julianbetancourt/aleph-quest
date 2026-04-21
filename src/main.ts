@@ -6,6 +6,7 @@ import { MainMenuScene } from './scenes/MainMenuScene';
 import { WorldScene } from './scenes/WorldScene';
 import { UIScene } from './scenes/UIScene';
 import { ChapterCompleteScene } from './scenes/ChapterCompleteScene';
+import { OptionsScene } from './scenes/OptionsScene';
 import { EventBus } from './systems/EventBus';
 import { ChapterRegistry } from './systems/ChapterRegistry';
 import { CHAPTERS } from './content/chapters';
@@ -14,6 +15,7 @@ const scenes: Phaser.Types.Scenes.SceneType[] = [
   BootScene,
   PreloadScene,
   MainMenuScene,
+  OptionsScene,
   WorldScene,
   UIScene,
   ChapterCompleteScene,
