@@ -1,0 +1,212 @@
+import type { Chapter } from '@/content/schema';
+import { AssetKeys } from '@/constants/assets';
+
+export const CH01_FIRST_DAY: Chapter = {
+  id: 'ch01-first-day',
+  title: 'The First Day',
+  months: [1, 2],
+  tilemapKey: AssetKeys.Tilemap.Ch01,
+  npcs: [
+    { characterId: 'mia', x: 480, y: 130, dialogueTreeId: 'mia_intro' },
+    { characterId: 'rafa', x: 100, y: 160, dialogueTreeId: 'rafa_intro' },
+    { characterId: 'nora', x: 330, y: 160, dialogueTreeId: 'nora_intro' },
+    { characterId: 'ana', x: 480, y: 360, dialogueTreeId: 'ana_connectors' },
+  ],
+  interactables: [
+    {
+      id: 'ceo_monitor',
+      x: 480,
+      y: 145,
+      width: 32,
+      height: 16,
+      dialogueTreeId: null,
+      teachesTerm: 'chart_of_accounts',
+      label: 'FINAL_v7_ACTUAL_USE_THIS.xlsx',
+    },
+    {
+      id: 'rafa_monitor',
+      x: 100,
+      y: 175,
+      width: 32,
+      height: 16,
+      dialogueTreeId: null,
+      teachesTerm: 'erp',
+      label: 'QuickBooks — the GL',
+    },
+    {
+      id: 'hr_corner',
+      x: 200,
+      y: 80,
+      width: 48,
+      height: 32,
+      dialogueTreeId: null,
+      teachesTerm: 'source_systems',
+      label: 'Gusto — payroll',
+    },
+    {
+      id: 'nora_monitor',
+      x: 330,
+      y: 175,
+      width: 32,
+      height: 16,
+      dialogueTreeId: null,
+      teachesTerm: 'gl',
+      label: 'Stripe — billing',
+    },
+    {
+      id: 'exit_trigger',
+      x: 600,
+      y: 300,
+      width: 16,
+      height: 64,
+      dialogueTreeId: 'chapter_end',
+      teachesTerm: null,
+    },
+  ],
+  dialogues: {
+    mia_intro: {
+      id: 'mia_intro',
+      startNode: 'n1',
+      nodes: {
+        n1: {
+          id: 'n1',
+          speaker: 'mia',
+          text: 'Welcome to FinCo. You are hire seventeen — and our first finance hire.',
+          next: 'n2',
+        },
+        n2: {
+          id: 'n2',
+          speaker: 'mia',
+          text: 'This is the Aleph. Every finance hire before me fought for this. It is dim because the company is young. Fill it up by learning the place.',
+          teaches: ['fp_and_a'],
+          next: 'n3',
+        },
+        n3: {
+          id: 'n3',
+          speaker: 'mia',
+          text: 'Go explore. Find Rafa at Operations, Nora at the sales desk, and Ana in the back — she consults with us one day a week. When you are ready, come back to me.',
+          next: 'n4',
+        },
+        n4: {
+          id: 'n4',
+          speaker: 'mia',
+          text: 'Oh — and could you figure out how much {{term:runway}} we have? I have a board update on Thursday.',
+          choices: [
+            {
+              id: 'sure',
+              label: '"I will figure it out."',
+              next: null,
+              effects: [{ kind: 'teach', term: 'runway' }, { kind: 'teach', term: 'burn_rate' }],
+            },
+            {
+              id: 'ask',
+              label: '"What is runway?"',
+              next: null,
+              effects: [
+                { kind: 'teach', term: 'runway' },
+                { kind: 'teach', term: 'burn_rate' },
+                { kind: 'teach', term: 'cash_flow' },
+                { kind: 'morale', delta: 1 },
+              ],
+            },
+          ],
+        },
+      },
+    },
+    rafa_intro: {
+      id: 'rafa_intro',
+      startNode: 'n1',
+      nodes: {
+        n1: {
+          id: 'n1',
+          speaker: 'rafa',
+          text: 'New finance person. Good. My screen is your screen — {{term:erp}} on tab one, vendors on tab two, payroll runs on tab three.',
+          teaches: ['erp'],
+          next: 'n2',
+        },
+        n2: {
+          id: 'n2',
+          speaker: 'rafa',
+          text: 'Click the monitor when you want to see what the General Ledger actually looks like.',
+          next: null,
+        },
+      },
+    },
+    nora_intro: {
+      id: 'nora_intro',
+      startNode: 'n1',
+      nodes: {
+        n1: {
+          id: 'n1',
+          speaker: 'nora',
+          text: 'Hey! So when I close a deal it shows up in Stripe, and then somehow it also has to show up in… the other thing Rafa uses?',
+          next: 'n2',
+        },
+        n2: {
+          id: 'n2',
+          speaker: 'nora',
+          text: 'That used to be your problem next door. Now it is your problem at your desk. Welcome.',
+          teaches: ['source_systems'],
+          next: null,
+        },
+      },
+    },
+    ana_connectors: {
+      id: 'ana_connectors',
+      startNode: 'n1',
+      nodes: {
+        n1: {
+          id: 'n1',
+          speaker: 'ana',
+          text: 'You will spend more time moving numbers between systems than using them. That is the job most places. It does not have to be.',
+          next: 'n2',
+        },
+        n2: {
+          id: 'n2',
+          speaker: 'ana',
+          text: 'Look here. QuickBooks. Gusto. Stripe. Three systems, three truths. Watch what happens when I press this button.',
+          next: 'n3',
+        },
+        n3: {
+          id: 'n3',
+          speaker: 'ana',
+          text: 'One table. Governed, refreshed on a schedule, queryable by Mia tomorrow morning without asking you. This is called a {{term:connectors}}.',
+          teaches: ['connectors'],
+          next: 'n4',
+        },
+        n4: {
+          id: 'n4',
+          speaker: 'ana',
+          text: 'Come find me next month. There is more to show you.',
+          next: null,
+        },
+      },
+    },
+    chapter_end: {
+      id: 'chapter_end',
+      startNode: 'n1',
+      nodes: {
+        n1: {
+          id: 'n1',
+          speaker: 'mia',
+          text: 'Nice work today. I think we hired the right person. See you tomorrow.',
+          next: null,
+        },
+      },
+    },
+  },
+  teaches: [
+    'burn_rate',
+    'runway',
+    'cash_flow',
+    'erp',
+    'gl',
+    'chart_of_accounts',
+    'source_systems',
+    'fp_and_a',
+    'connectors',
+  ],
+  alephConcept: { name: 'Connectors', reveal: 'connectors' },
+  sphereLevel: 1,
+  nextChapterId: 'ch02-the-close',
+};
