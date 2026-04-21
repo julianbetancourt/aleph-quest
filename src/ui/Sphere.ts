@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH } from '@/config';
+import { prefersReducedMotion } from './textStyle';
 
 export type SphereLevel = 0 | 1 | 2 | 3 | 4 | 5;
 
@@ -52,7 +53,7 @@ export class Sphere extends Phaser.GameObjects.Container {
     this.glow.setAlpha(alpha * 0.3);
 
     this.pulseTween?.stop();
-    if (level >= 2 && !this.scene.game.events.listenerCount('reduced-motion')) {
+    if (level >= 2 && !prefersReducedMotion()) {
       this.pulseTween = this.scene.tweens.add({
         targets: this.core,
         scale: { from: 1, to: 1.1 },

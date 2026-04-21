@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '@/config';
 import { getCharacter } from '@/content/characters';
 import type { DialogueNode } from '@/content/schema';
+import { textStyle } from './textStyle';
 
 export interface DialogueBoxChoiceHandler {
   (choiceId: string): void;
@@ -29,27 +30,12 @@ export class DialogueBox extends Phaser.GameObjects.Container {
       .rectangle(GAME_WIDTH / 2, boxY + boxHeight / 2, GAME_WIDTH - 32, boxHeight, 0x0f172a, 0.94)
       .setStrokeStyle(2, 0x6366f1);
 
-    this.nameText = scene.add.text(32, boxY + 10, '', {
-      fontFamily: 'monospace',
-      fontSize: '16px',
-      color: '#fde68a',
-      fontStyle: 'bold',
-    });
+    this.nameText = scene.add.text(32, boxY + 10, '', textStyle(16, { color: '#fde68a', fontStyle: 'bold' }));
 
-    this.bodyText = scene.add.text(32, boxY + 36, '', {
-      fontFamily: 'monospace',
-      fontSize: '16px',
-      color: '#e2e8f0',
-      wordWrap: { width: GAME_WIDTH - 96 },
-      lineSpacing: 4,
-    });
+    this.bodyText = scene.add.text(32, boxY + 36, '', textStyle(16, { color: '#e2e8f0', wordWrap: { width: GAME_WIDTH - 96 }, lineSpacing: 4 }));
 
     this.advanceHint = scene.add
-      .text(GAME_WIDTH - 40, boxY + boxHeight - 20, '▼', {
-        fontFamily: 'monospace',
-        fontSize: '16px',
-        color: '#fde68a',
-      })
+      .text(GAME_WIDTH - 40, boxY + boxHeight - 20, '▼', textStyle(16, { color: '#fde68a' }))
       .setOrigin(1, 0.5);
 
     this.add([this.bg, this.nameText, this.bodyText, this.advanceHint]);
@@ -78,13 +64,7 @@ export class DialogueBox extends Phaser.GameObjects.Container {
       node.choices.forEach((choice, idx) => {
         const y = startY + idx * 24;
         const txt = this.scene.add
-          .text(this.bg.x, y, `› ${choice.label}`, {
-            fontFamily: 'monospace',
-            fontSize: '14px',
-            color: '#cbd5e1',
-            backgroundColor: '#1e293b',
-            padding: { x: 10, y: 4 },
-          })
+          .text(this.bg.x, y, `› ${choice.label}`, textStyle(14, { color: '#cbd5e1', backgroundColor: '#1e293b', padding: { x: 10, y: 4 } }))
           .setOrigin(0.5, 0)
           .setInteractive({ useHandCursor: true });
         txt.on('pointerover', () => txt.setColor('#fde68a'));

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '@/config';
 import type { GlossaryEntry } from '@/content/schema';
+import { textStyle } from './textStyle';
 
 export class GlossaryPopup extends Phaser.GameObjects.Container {
   private readonly panel: Phaser.GameObjects.Rectangle;
@@ -27,39 +28,17 @@ export class GlossaryPopup extends Phaser.GameObjects.Container {
       .setStrokeStyle(3, 0xb45309);
 
     this.titleText = scene.add
-      .text(cx, cy - h / 2 + 24, '', {
-        fontFamily: 'monospace',
-        fontSize: '20px',
-        color: '#451a03',
-        fontStyle: 'bold',
-      })
+      .text(cx, cy - h / 2 + 24, '', textStyle(20, { color: '#451a03', fontStyle: 'bold' }))
       .setOrigin(0.5, 0);
 
     this.defText = scene.add
-      .text(cx - w / 2 + 16, cy - h / 2 + 60, '', {
-        fontFamily: 'monospace',
-        fontSize: '14px',
-        color: '#1e293b',
-        wordWrap: { width: w - 32 },
-        lineSpacing: 4,
-      });
+      .text(cx - w / 2 + 16, cy - h / 2 + 60, '', textStyle(14, { color: '#1e293b', wordWrap: { width: w - 32 }, lineSpacing: 4 }));
 
     this.soWhatText = scene.add
-      .text(cx - w / 2 + 16, cy + 20, '', {
-        fontFamily: 'monospace',
-        fontSize: '13px',
-        color: '#78350f',
-        fontStyle: 'italic',
-        wordWrap: { width: w - 32 },
-        lineSpacing: 3,
-      });
+      .text(cx - w / 2 + 16, cy + 20, '', textStyle(13, { color: '#78350f', fontStyle: 'italic', wordWrap: { width: w - 32 }, lineSpacing: 3 }));
 
     this.closeBtn = scene.add
-      .text(cx, cy + h / 2 - 20, '[ press space or click to close ]', {
-        fontFamily: 'monospace',
-        fontSize: '11px',
-        color: '#92400e',
-      })
+      .text(cx, cy + h / 2 - 20, '[ press space or click to close ]', textStyle(11, { color: '#92400e' }))
       .setOrigin(0.5);
 
     this.add([overlay, this.panel, this.titleText, this.defText, this.soWhatText, this.closeBtn]);
