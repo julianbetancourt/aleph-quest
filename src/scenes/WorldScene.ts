@@ -24,6 +24,7 @@ export class WorldScene extends Phaser.Scene {
   private interactables: Interactable[] = [];
   private spaceKey!: Phaser.Input.Keyboard.Key;
   private chapterEnded = false;
+  private dialogueActive = false;
 
   constructor() {
     super(SceneKeys.World);
@@ -41,6 +42,7 @@ export class WorldScene extends Phaser.Scene {
     this.npcs = [];
     this.interactables = [];
     this.chapterEnded = false;
+    this.dialogueActive = false;
 
     this.buildTilemap();
     this.spawnPlayer();
@@ -52,7 +54,12 @@ export class WorldScene extends Phaser.Scene {
       this.spaceKey.on('down', () => this.handleInteract());
     }
 
+    this.bus.on(EventNames.DialogueStart, () => {
+      this.dialogueActive = true;
+    });
+
     this.bus.on(EventNames.DialogueEnd, (p) => {
+      this.dialogueActive = false;
       this.player.unlockMovement();
       this.handleDialogueEnd(p.treeId);
     });
@@ -147,6 +154,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private handleInteract(): void {
+    if (this.dialogueActive) return;
     const npcInRange = this.npcs.find(
       (n) => Phaser.Math.Distance.BetweenPoints(this.player, n) < 36,
     );
